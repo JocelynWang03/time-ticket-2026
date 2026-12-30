@@ -137,7 +137,7 @@ window.TicketMovie=(()=>{
       throw Error('当前环境无法导出 MP4。请用新版电脑端 Chrome 或 Edge 打开此链接。');
     const {width:w,fps,bitrate,level}=formats[h],step=60/fps,uhd=h===2160;
     const cfg={width:w,height:h,bitrate,framerate:fps,
-      latencyMode:'quality',avc:{format:'avc'}};
+      latencyMode:uhd?'realtime':'quality',avc:{format:'avc'}};
     let config;
     for(const profile of uhd?['6400','4d00','4200']:['4200','4d00','6400']){
       const c={...cfg,codec:'avc1.'+profile+level};
@@ -150,7 +150,9 @@ window.TicketMovie=(()=>{
     if(uhd&&!(await VideoDecoder.isConfigSupported(decCfg)).supported)
       throw Error('当前设备无法解码 4K 素材，请改选 1080P 或 720P。');
     const bytes=await loadBytes(source,signal,onprogress);
-    const canvas=document.createElement('canvas');
+    const transfer=uhd&&typeof OffscreenCanvas!=='undefined'&&
+      typeof OffscreenCanvas.prototype.transferToImageBitmap==='function';
+    const canvas=transfer?new OffscreenCanvas(w,h):document.createElement('canvas');
     canvas.width=w;canvas.height=h;
     const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:uhd});
     const samples=[];
@@ -166,9 +168,16 @@ window.TicketMovie=(()=>{
     }
     const timestamp=i=>Math.round(i*1e6/60);
     function put(i,frame){
-      const f=frame||new VideoFrame(canvas,{timestamp:timestamp(i),duration:timestamp(i+step)-timestamp(i)});
-      try{encoder.encode(f,{keyFrame:i%120===0||i===CUT.endFrame||i===CUT.startFrame})}
-      finally{if(!frame)f.close()}
+      // Hand off the completed surface instead of retaining a series of 32 MB canvases.
+      const bitmap=transfer&&!frame?canvas.transferToImageBitmap():null;
+      let f=frame;
+      try{
+        if(!f)f=new VideoFrame(bitmap||canvas,{timestamp:timestamp(i),duration:timestamp(i+step)-timestamp(i)});
+        encoder.encode(f,{keyFrame:i%120===0||i===CUT.endFrame||i===CUT.startFrame});
+      }finally{
+        if(!frame)f?.close();
+        bitmap?.close();
+      }
     }
     function decoded(frame){
       try{
@@ -202,11 +211,12 @@ window.TicketMovie=(()=>{
       encoder=new VideoEncoder({output,error:fail});encoder.configure(config);
       decoder=new VideoDecoder({output:decoded,error:fail});decoder.configure(decCfg);
       await clip(0,CUT.startFrame);
+      if(uhd){await encoder.flush();check()}
       for(let i=CUT.startFrame;i<CUT.endFrame;i++){
         if(i%step)continue;
         await wait();
-        // Release queued 4K surfaces before the next keyframe.
-        if(uhd && i%120===0){await encoder.flush();check()}
+        // Bound the album queue to six 4K frames, independent of codec lookahead.
+        if(uhd&&i>CUT.startFrame&&(i-CUT.startFrame)%12===0){await encoder.flush();check()}
         await draw(ctx,i/60);check();put(i);
         if(i%6===0)await tick();
       }
