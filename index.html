@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1424">
+<title>时光车票 · 如果时间可以倒流</title>
+<meta name="description" content="选出 12 张照片，把你的 2026 做成一部 32 秒的跨年短片。照片仅在本机处理，支持导出 4K、1080P 和 720P 视频。">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; base-uri 'none'; object-src 'none'; form-action 'none';">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<svg aria-hidden="true" id="icons" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<path id="star" d="M12 .5Q13 11 23.5 12 13 13 12 23.5 11 13 .5 12 11 11 12 .5Z" fill="currentColor" stroke="none"/>
+<g id="ticket"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM16 5v2m0 3v4m0 3v2"/><use href="#star" transform="translate(4,7) scale(.42)"/></g>
+<path id="book" d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/>
+<path id="shield" d="M12 2 3.6 5.5V11Q4 18 12 22q8-4 8.4-11V5.5zM8.6 12l2.3 2.3 4.8-5"/>
+<path id="upload" d="M12 16V3M7 8l5-5 5 5M3 15v5a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-5"/>
+<path id="download" d="M12 3v13m-5-5 5 5 5-5M3 16v5h18v-5"/>
+<path id="plus" d="M12 4v16M4 12h16"/>
+<path id="close" d="m5 5 14 14M19 5 5 19"/>
+<path id="play" d="M6.8 4.2q0-1.5 1.4-.7l12.1 7.7q1.3.8 0 1.6L8.2 20.5q-1.4.8-1.4-.7z" fill="currentColor" stroke="none"/>
+<path id="pause" d="M6 4h4v16H6zm8 0h4v16h-4z" fill="currentColor" stroke="none"/>
+<path id="sound" d="M11 4 5.6 9H2v6h3.6l5.4 5zM15 8q4 4 0 8M18 4q8 8 0 16"/>
+<path id="mute" d="M11 4 5.6 9H2v6h3.6l5.4 5zM16 9l6 6m0-6-6 6"/>
+<path id="full" d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/>
+<path id="rotate" d="M5 9a8 8 0 1 0 2-3l-3 3M4 3v6h6"/>
+<path id="swap" d="M3 7h17l-4-4m5 14H4l4 4"/>
+<path id="film" d="M2 4h20v16H2zm5 0v16M17 4v16M2 9h5m10 0h5M2 15h5m10 0h5"/>
+<g id="magic"><use href="#star" transform="translate(-1,4) scale(.84)"/><use href="#star" transform="translate(12,-1) scale(.53)"/><use href="#star" transform="translate(15,14) scale(.34)"/></g>
+<path id="down" d="m6 9 6 6 6-6"/>
+<path id="skip" d="M4 4v16l12-8zM20 4v16"/>
+<path id="pencil" d="m14 5 5 5M4 20l5-1L21 7l-4-4L5 15z"/>
+</defs></svg>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header><div class="bar wrap">
+<div class="brand"><svg viewBox="0 0 24 24" class="icon"><use href="#ticket"/></svg>时光车票</div>
+<div class="tools"><span><svg viewBox="0 0 24 24" class="icon"><use href="#shield"/></svg>照片仅在本地处理</span><button id="guide"><svg viewBox="0 0 24 24" class="icon"><use href="#book"/></svg>制作指南</button></div>
+</div></header>
+<main class="wrap">
+<section class="preview">
+<div class="heading">
+<h1>如果时间可以倒流<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><use href="#magic"/></svg></h1>
+<p>选出 12 张照片，把你的 2026 拍成一部跨年短片。</p>
+</div>
+<div class="pass">
+<div id="stage" class="paused">
+<video id="sample" playsinline preload="metadata" disablepictureinpicture></video>
+<canvas id="album" width="1280" height="720" hidden></canvas>
+<img id="cover" alt="江上游船与跨年烟花">
+<div id="badge"><span></span><b id="badgeText">正在加载样片</b></div>
+<button id="centerPlay" aria-label="播放样片"><svg viewBox="0 0 24 24" class="icon"><use href="#play"/></svg></button>
+<div class="controls">
+<input type="range" min="0" max="32" step=".01" value="0" id="seek" aria-label="播放进度">
+<div class="line">
+<button id="toggle" aria-label="播放"><svg viewBox="0 0 24 24" class="icon"><use href="#play"/></svg></button>
+<span id="time">00:00</span><span class="slash">/</span><span>00:32</span>
+<span class="grow"></span>
+<button id="soundBtn" aria-label="静音"><svg viewBox="0 0 24 24" class="icon"><use href="#sound"/></svg></button>
+<button id="expand" aria-label="全屏"><svg viewBox="0 0 24 24" class="icon"><use href="#full"/></svg></button>
+</div></div>
+</div>
+<div class="stub">
+<div class="route"><span>2026</span>
+<svg viewBox="0 0 100 24" fill="none" aria-hidden="true"><path d="M3 14Q35 2 62 10T97 11" stroke="currentColor" stroke-dasharray="3 4"/><circle cx="3" cy="14" r="2" fill="currentColor"/><circle cx="97" cy="11" r="2" fill="currentColor"/><path d="m39 8 21-6-11 16-2-7z" fill="currentColor"/><path d="M47 11 60 2" stroke="#1a2436"/></svg>
+<span>2027</span></div>
+<span class="grow"></span>
+<div class="spec">32 秒<span>·</span>16:9<span>·</span>MP4</div>
+<div class="barcode" aria-hidden="true"></div>
+</div></div>
+<div class="below"><button id="jump"><svg viewBox="0 0 24 24" class="icon"><use href="#skip"/></svg>跳到照片片段</button><button id="restart" hidden>从头预览</button><button id="restore" hidden>查看原样片</button></div>
+</section>
+<section class="editor" id="drop">
+<div class="editorTop"><h2>我的照片</h2><span id="count" aria-live="polite"><b>0</b> / 12</span>
+<span class="grow"></span><button id="bulk" class="outline"><svg viewBox="0 0 24 24" class="icon"><use href="#upload"/></svg>批量上传</button></div>
+<div class="helpRow"><span id="tip">每月一张，横图和竖图可混合上传</span><button id="clear" hidden>全部清空</button></div>
+<div id="months"></div>
+<input id="picker" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple hidden>
+<div class="actions">
+<label class="select"><select id="quality" aria-label="导出清晰度" aria-describedby="qualityNote"><option value="2160">4K 超清</option><option value="1080" selected>1080P 高清</option><option value="720">720P 轻量</option></select><svg viewBox="0 0 24 24" class="icon"><use href="#down"/></svg></label>
+<button class="primary" id="make"><svg viewBox="0 0 24 24" class="icon"><use href="#magic"/></svg>生成我的视频</button>
+</div>
+<p id="qualityNote" hidden aria-live="polite">3840 × 2160 · 30 帧 / 秒 · 建议使用电脑导出</p>
+<button id="lastDownload" hidden>查看并下载已生成的视频</button>
+<div id="dropHint">松开鼠标，添加照片</div>
+</section>
+</main>
+<dialog id="helpDlg"><form method="dialog" class="modalHead"><h2>制作指南</h2><button aria-label="关闭"><svg viewBox="0 0 24 24" class="icon"><use href="#close"/></svg></button></form>
+<ol>
+<li><b>选出十二张照片</b><p>按月份逐张添加，或批量选择。批量添加按文件名自然排序，依次填入空缺月份。建议用 01 到 12 为文件命名，优先使用 JPG、PNG 或 WebP。</p></li>
+<li><b>调整顺序与构图</b><p>横图、竖图和方图可混排，默认保留原图比例。拖动缩略图交换月份。点击照片可旋转、缩放或裁剪，点「恢复全图」可取消裁剪。预览时未填的月份会显示占位符。</p></li>
+<li><b>生成并保存</b><p>集齐照片后，选择 4K 超清（30 帧）、1080P 高清（60 帧）或 720P 轻量（30 帧）。4K 会从原图重新合成，耗时更长，建议使用新版桌面 Chrome 或 Edge。导出时请保持页面打开，完成后点击下载 MP4。</p></li>
+</ol>
+<p class="note">生成时需联网加载模板。照片和成片仅在本机处理。刷新或关闭网页会清空当前选择，请先下载并保存视频。</p></dialog>
+<dialog id="editDlg">
+<div class="modalHead"><h2 id="editName">调整照片</h2><button id="cancelEdit" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon"><use href="#close"/></svg></button></div>
+<div class="cropStage"><canvas id="crop" aria-label="拖动照片调整画面"></canvas></div>
+<div id="cropHint"></div>
+<div class="framing">
+<select id="aspect" aria-label="裁剪比例">
+<option value="0">原图比例</option>
+<option>1:1</option><option>3:4</option><option>4:3</option><option>9:16</option><option>16:9</option><option>9:8</option>
+</select>
+<button id="turn" aria-label="向右旋转"><svg viewBox="0 0 24 24" class="icon"><use href="#rotate"/></svg>旋转</button>
+<span class="grow"></span><button id="fit">恢复全图</button>
+</div>
+<div class="adjust"><label for="zoom">缩放</label><input type="range" id="zoom" min="1" max="3.5" value="1" step=".01" aria-label="缩放"><output for="zoom" id="zoomLabel">100%</output></div>
+<div class="editTools"><button id="replace">替换</button><button id="remove">移除</button><span class="grow"></span><svg viewBox="0 0 24 24" class="icon"><use href="#swap"/></svg><select id="move" aria-label="调整月份"></select></div>
+<button class="primary wide" id="apply">保存调整</button></dialog>
+<dialog id="confirmDlg"><h2 id="ask"></h2><p id="explain"></p><form method="dialog" class="actions"><button class="outline" value="no">取消</button><button class="primary" value="yes">确定</button></form></dialog>
+<dialog id="result">
+<div class="modalHead"><h2 id="state">正在生成视频</h2><button id="closeResult" aria-label="返回编辑"><svg viewBox="0 0 24 24" class="icon"><use href="#close"/></svg></button></div>
+<div id="working"><div class="progress"><div id="fill"></div></div><div class="line"><span id="phase"></span><span class="grow"></span><b id="percent">0%</b></div><p>请保持页面打开，生成速度取决于设备性能。</p>
+<button class="outline wide" id="stop">取消生成</button></div>
+<div id="done" hidden><video id="output" controls playsinline></video><p id="report"></p>
+<a id="downloadLink" class="primary wide"><svg viewBox="0 0 24 24" class="icon"><use href="#download"/></svg>下载 MP4 视频</a></div>
+<div id="error" hidden><p id="reason"></p><button class="outline wide" id="retry">返回编辑</button></div>
+</dialog>
+<div role="status" id="toast" hidden></div>
+<script src="timeline.js"></script>
+<script src="assets/art.js"></script>
+<script src="encode.js"></script>
+<script src="studio.js"></script>
+<script src="assets/film.js"></script>
+
+</body>
+</html>
