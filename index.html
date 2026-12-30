@@ -9,7 +9,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; base-uri 'none'; object-src 'none'; form-action 'none';">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="studio.css?v=mobile1">
 </head>
 <body>
 <svg aria-hidden="true" id="icons" xmlns="http://www.w3.org/2000/svg">
@@ -47,12 +47,14 @@
 <p>选出 12 张照片，把你的 2026 拍成一部跨年短片。</p>
 </div>
 <div class="pass">
+<div id="screenHome">
 <div id="stage" class="paused">
-<video id="sample" playsinline preload="metadata" disablepictureinpicture></video>
-<canvas id="album" width="1280" height="720" hidden></canvas>
+<div class="screen">
+<canvas id="album" width="1280" height="720" aria-label="短片预览"></canvas>
 <img id="cover" alt="江上游船与跨年烟花">
 <div id="badge"><span></span><b id="badgeText">正在加载样片</b></div>
 <button id="centerPlay" aria-label="播放样片"><svg viewBox="0 0 24 24" class="icon"><use href="#play"/></svg></button>
+</div>
 <div class="controls">
 <input type="range" min="0" max="32" step=".01" value="0" id="seek" aria-label="播放进度">
 <div class="line">
@@ -62,6 +64,7 @@
 <button id="soundBtn" aria-label="静音"><svg viewBox="0 0 24 24" class="icon"><use href="#sound"/></svg></button>
 <button id="expand" aria-label="全屏"><svg viewBox="0 0 24 24" class="icon"><use href="#full"/></svg></button>
 </div></div>
+</div>
 </div>
 <div class="stub">
 <div class="route"><span>2026</span>
@@ -75,10 +78,11 @@
 </section>
 <section class="editor" id="drop">
 <div class="editorTop"><h2>我的照片</h2><span id="count" aria-live="polite"><b>0</b> / 12</span>
-<span class="grow"></span><button id="bulk" class="outline"><svg viewBox="0 0 24 24" class="icon"><use href="#upload"/></svg>批量上传</button></div>
-<div class="helpRow"><span id="tip">每月一张，横图和竖图可混合上传</span><button id="clear" hidden>全部清空</button></div>
+<span class="grow"></span><label id="bulk" class="outline"><svg viewBox="0 0 24 24" class="icon"><use href="#upload"/></svg><span id="bulkText">批量上传</span><input id="picker" type="file" accept="image/*" multiple aria-describedby="mobileTip"></label></div>
+<div class="helpRow"><span id="tip" aria-live="polite">每月一张，横图和竖图可混合上传</span><button id="clear" hidden>全部清空</button></div>
+<p id="mobileTip">在系统相册中勾选多张照片。若只能单选，可逐月点「＋」添加，或用手机自带浏览器打开。</p>
 <div id="months"></div>
-<input id="picker" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple hidden>
+<input id="singlePicker" type="file" accept="image/*" hidden>
 <div class="actions">
 <label class="select"><select id="quality" aria-label="导出清晰度" aria-describedby="qualityNote"><option value="2160">4K 超清</option><option value="1080" selected>1080P 高清</option><option value="720">720P 轻量</option></select><svg viewBox="0 0 24 24" class="icon"><use href="#down"/></svg></label>
 <button class="primary" id="make"><svg viewBox="0 0 24 24" class="icon"><use href="#magic"/></svg>生成我的视频</button>
@@ -90,7 +94,7 @@
 </main>
 <dialog id="helpDlg"><form method="dialog" class="modalHead"><h2>制作指南</h2><button aria-label="关闭"><svg viewBox="0 0 24 24" class="icon"><use href="#close"/></svg></button></form>
 <ol>
-<li><b>选出十二张照片</b><p>按月份逐张添加，或批量选择。批量添加按文件名自然排序，依次填入空缺月份。建议用 01 到 12 为文件命名，优先使用 JPG、PNG 或 WebP。</p></li>
+<li><b>选出十二张照片</b><p>点击「批量上传」，在系统相册勾选照片后点「完成」。批量添加按文件名排序，依次填入空缺月份。如果相册每次只返回一张，可点「继续添加」或逐月点「＋」。建议使用 JPG、PNG 或 WebP。</p></li>
 <li><b>调整顺序与构图</b><p>横图、竖图和方图可混排，默认保留原图比例。拖动缩略图交换月份。点击照片可旋转、缩放或裁剪，点「恢复全图」可取消裁剪。预览时未填的月份会显示占位符。</p></li>
 <li><b>生成并保存</b><p>集齐照片后，选择 4K 超清（30 帧）、1080P 高清（60 帧）或 720P 轻量（30 帧）。4K 会从原图重新合成，耗时更长，建议使用新版桌面 Chrome 或 Edge。导出时请保持页面打开，完成后点击下载 MP4。</p></li>
 </ol>
@@ -115,15 +119,15 @@
 <div class="modalHead"><h2 id="state">正在生成视频</h2><button id="closeResult" aria-label="返回编辑"><svg viewBox="0 0 24 24" class="icon"><use href="#close"/></svg></button></div>
 <div id="working"><div class="progress"><div id="fill"></div></div><div class="line"><span id="phase"></span><span class="grow"></span><b id="percent">0%</b></div><p>请保持页面打开，生成速度取决于设备性能。</p>
 <button class="outline wide" id="stop">取消生成</button></div>
-<div id="done" hidden><video id="output" controls playsinline></video><p id="report"></p>
+<div id="done" hidden><div id="resultScreen"></div><button id="watchFull" class="wide">从头播放成片</button><p id="report"></p>
 <a id="downloadLink" class="primary wide"><svg viewBox="0 0 24 24" class="icon"><use href="#download"/></svg>下载 MP4 视频</a></div>
 <div id="error" hidden><p id="reason"></p><button class="outline wide" id="retry">返回编辑</button></div>
 </dialog>
 <div role="status" id="toast" hidden></div>
 <script src="timeline.js"></script>
 <script src="assets/art.js"></script>
-<script src="encode.js"></script>
-<script src="studio.js"></script>
+<script src="encode.js?v=mobile1"></script>
+<script src="studio.js?v=mobile1"></script>
 <script src="assets/film.js"></script>
 
 </body>

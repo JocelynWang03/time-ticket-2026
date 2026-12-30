@@ -84,7 +84,7 @@ window.TicketMovie=(()=>{
     const m=window.TICKET;
     if(m.edition!==CUT.edition||!m.idx[CUT.endFrame]?.[2]||m.idx.length!==CUT.totalFrames||CUT.duration*60!==CUT.totalFrames)
       throw Error('模板时间轴与视频版本不匹配');
-    return 'assets/preview.mp4';
+    return 'assets/preview.mp4?v=mobile1';
   }
   const string=s=>new TextEncoder().encode(s);
   const zeros=n=>new Uint8Array(n);
